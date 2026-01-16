@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>客户管理工作台【公海共享+个人独立版】</title>
+    <style>
+        * {margin: 0;padding: 0;box-sizing: border-box;font-family: "微软雅黑", sans-serif;}
+        body {min-height: 100vh;background-color: #f5f7fa;}
+        a {text-decoration: none;color: inherit;cursor: pointer;}
+        button, .btn {cursor: pointer;padding: 8px 16px;border: none;border-radius: 4px;background: #1677ff;color: #fff;font-size: 14px;}
+        .btn-default {background: #fff;color: #333;border: 1px solid #d9d9d9;}
+        .btn-danger {background: #ff4d4f;}
+        .btn-success {background: #52c41a;}
+        .page {width: 100%;height: 100vh;display: flex;align-items: center;justify-content: center;flex-direction: column;}
+        
+        /* 登录/注册页面样式 */
+        #loginPage {background-size: cover;background-position: center;background-repeat: no-repeat;}
+        .login-card {width: 400px;padding: 40px;background: rgba(255,255,255,0.9);border-radius: 12px;box-shadow: 0 4px 20px rgba(0,0,0,0.1);}
+        .login-card h1 {text-align: center;color: #1677ff;margin-bottom: 30px;font-size: 28px;}
+        .login-card .tab-switch {display: flex;justify-content: center;margin-bottom: 20px;}
+        .login-card .tab-switch span {padding: 8px 20px;cursor: pointer;font-size: 18px;border-bottom: 2px solid transparent;}
+        .login-card .tab-switch span.active {border-color: #1677ff;color: #1677ff;font-weight: bold;}
+        .form-container {display: flex;flex-direction: column;gap: 20px;}
+        .form-container input {height: 48px;padding: 0 15px;border: 1px solid #d9d9d9;border-radius: 8px;font-size: 16px;}
+        .form-container .verify-code {display: flex;gap: 10px;}
+        .form-container .verify-code input {flex: 1;}
+        .form-container .verify-code button {width: 120px;height: 48px;padding: 0;}
+        .submit-btn {height: 50px;font-size: 18px;background: #1677ff;color: #fff;border-radius: 8px;margin-top: 10px;}
+        
+        /* 二级页面-工作台主页面 */
+        #workbenchPage {display: none;flex-direction: row;padding: 20px;}
+        .menu-box {width: 260px;height: calc(100vh - 40px);background: #fff;border-radius: 8px;box-shadow: 0 2px 12px rgba(0,0,0,0.08);padding: 0 20px;display: flex;flex-direction: column;}
+        /* 左侧头像姓名模块 */
+        .user-info {width: 100%;padding: 20px 0;border-bottom: 1px solid #f0f0f0;text-align: center;margin-bottom: 20px;}
+        .user-avatar {width: 80px;height: 80px;border-radius: 50%;background: #e8f4ff;margin: 0 auto 10px;display: flex;align-items: center;justify-content: center;}
+        .user-avatar img {width: 60px;height: 60px;border-radius: 50%;}
+        .user-name {font-size: 18px;font-weight: bold;color: #333;}
+        
+        .menu-item {width: 100%;height: 80px;line-height: 80px;text-align: center;font-size: 20px;font-weight: bold;margin: 20px 0;border-radius: 8px;background: #e8f4ff;color: #1677ff;cursor: pointer;transition: all 0.3s;}
+        .menu-item:hover {background: #1677ff;color: #fff;}
+        
+        /* 内容区域 */
+        .content-box {flex: 1;height: calc(100vh - 40px);margin-left: 20px;background: #fff;border-radius: 8px;box-shadow: 0 2px 12px rgba(0,0,0,0.08);padding: 20px;overflow-y: auto;display: none;flex-direction: column;}
+        .content-box.active {display: flex;}
+        
+        /* 筛选栏样式 */
+        .filter-box {display: flex;gap: 10px;margin-bottom: 20px;padding-bottom: 10px;border-bottom: 1px solid #f0f0f0;align-items: center;}
+        .filter-box select, .filter-box input {height: 36px;padding: 0 10px;border: 1px solid #d9d9d9;border-radius: 4px;font-size: 14px;}
+        .filter-box input {flex: 1;}
+        
+        /* 批量操作按钮 */
+        .batch-btn {margin-bottom: 10px;display: flex;gap: 10px;flex-wrap: wrap;}
+        
+        /* 客户列表样式 */
+        .customer-list {flex: 1;overflow-y: auto;}
+        .customer-item {padding: 12px 16px;font-size: 18px;border-bottom: 1px solid #f0f0f0;cursor: pointer;display: flex;justify-content: space-between;align-items: center;}
+        .customer-item.red {color: #ff4d4f;font-weight: bold;}
+        .customer-item:hover {background-color: #f9f9f9;}
+        .customer-star {color:#1677ff;font-weight: bold;margin-left:10px;}
+        .customer-checkbox {margin-right: 10px;transform: scale(1.2);display: none;}
+        .customer-checkbox.show {display: inline-block;}
+        
+        /* 分页控件 */
+        .pagination {margin-top: auto;padding-top: 10px;border-top: 1px solid #f0f0f0;text-align: center;}
+        .pagination button {margin: 0 5px;padding: 8px 12px;}
+        .pagination span {margin: 0 10px;font-size: 16px;}
+        
+        /* 传输页面样式 */
+        #uploadBox {width: 100%;height: 100%;display: flex;align-items: center;justify-content: center;flex-direction: column;}
+        #excelFile {margin: 20px 0;padding: 10px;}
+        
+        /* 搜索功能样式 */
+        #searchPage {padding: 20px;}
+        #searchInput {width: 100%;height: 40px;padding: 0 15px;border: 1px solid #d9d9d9;border-radius: 20px;font-size: 16px;margin-bottom: 20px;}
+        #searchResult {width: 100%;}
+        .search-item {padding: 15px;border: 1px solid #f0f0f0;border-radius: 8px;margin-bottom: 10px;cursor: pointer;}
+        .search-item:hover {background-color: #f8f8f8;}
+        
+        /* 详情页样式 */
+        #detailPage {display: none;position: fixed;top: 0;left: 0;width: 100%;height: 100%;background: rgba(0,0,0,0.8);z-index: 999;align-items: center;justify-content: center;padding: 20px;}
+        .detail-card {width: 95%;max-width: 1200px;background: #fff;border-radius: 8px;padding: 50px;max-height: 90vh;overflow-y: auto;position: relative;}
+        .close-btn {position: absolute;top: 20px;right: 20px;background: #fff;color: #333;width: 45px;height: 45px;line-height: 45px;text-align: center;border-radius: 50%;font-size: 22px;cursor: pointer;border: 1px solid #eee;}
+        .detail-card p {font-size: 18px;line-height: 1.8;margin: 8px 0;padding: 6px;border-radius: 4px;display: flex;flex-wrap: wrap;}
+        .detail-card p span.label {font-weight: bold;color: #1677ff;display: inline-block;width: 140px;flex-shrink: 0;}
+        .detail-card p span.value {flex: 1;}
+        #d_name, #d_phone, #d_quota, #d_attr {color: #1677ff;font-weight: 500;}
+        #d_condition {width: 100%;min-height: 70px;line-height: 1.8;padding: 4px;border-radius: 4px;color: #1677ff;}
+        #d_remark {width: 100%;min-height: 70px;line-height: 1.8;padding: 4px;border-radius: 4px;}
+        
+        /* 星级下拉框 */
+        #starSelect {height: 40px;padding: 0 10px;border:1px solid #d9d9d9;border-radius:4px;font-size:18px;color:#1677ff;margin-left:10px;width:100px;font-weight: bold;}
+        
+        /* 备注区域 */
+        .remark-box {margin: 20px 0;width: 100%;}
+        #remarkInput {width: 100%;height: 120px;padding: 12px;border: 1px solid #d9d9d9;border-radius: 4px;resize: none;font-size: 16px;margin: 10px 0;}
+        
+        /* 按钮组 */
+        .btn-group {margin-top: 25px;display: flex;justify-content: space-between;align-items: center;flex-wrap: wrap;}
+        .btn-group .btn {margin: 0 5px;padding: 10px 20px;font-size: 16px;}
+        .page-btn-group{display:flex;gap:10px;}
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios@1.6.2/dist/axios.min.js"></script>
+</head>
+<body>
+    <!-- 登录/注册页面 -->
+    <div id="loginPage" class="page">
+        <div class="login-card">
+            <h1>客户管理工作台</h1>
+            <div class="tab-switch">
+                <span class="active" onclick="switchTab('login')">登录</span>
+                <span onclick="switchTab('register')">注册</span>
+            </div>
+            <div id="loginForm" class="form-container">
+                <input type="tel" id="loginPhone" placeholder="请输入手机号" maxlength="11">
+                <input type="password" id="loginPwd" placeholder="请输入6位数字密码" maxlength="6">
+                <button class="submit-btn" onclick="login()">进入工作台</button>
+            </div>
+            <div id="registerForm" class="form-container" style="display: none;">
+                <input type="text" id="regName" placeholder="请输入姓名" maxlength="20">
+                <input type="tel" id="regPhone" placeholder="请输入手机号" maxlength="11">
+                <input type="password" id="regPwd" placeholder="请设置6位数字密码" maxlength="6">
+                <div class="verify-code">
+                    <input type="text" id="regCode" placeholder="请输入验证码" maxlength="6">
+                    <button class="btn" onclick="getRegVerifyCode()">获取验证码</button>
+                </div>
+                <button class="submit-btn" onclick="register()">完成注册</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 工作台主页面 -->
+    <div id="workbenchPage" class="page">
+        <div class="menu-box">
+            <div class="user-info">
+                <div class="user-avatar">
+                    <img src="https://tse1-mm.cn.bing.net/th/id/OIP-C.7jH9q6QxHnO0Hn0o0Hn0o0AAAA?w=100&h=100&c=7&r=0&o=5&pid=1.7" alt="用户头像">
+                </div>
+                <div class="user-name" id="userName">管理员</div>
+            </div>
+            <div class="menu-item" onclick="showContent('myCustomer')">我的客户【个人独立】</div>
+            <div class="menu-item" onclick="showContent('publicCustomer')">公海客户【全员共享】</div>
+            <div class="menu-item" onclick="showContent('searchPage')">客户搜索</div>
+            <div class="menu-item" onclick="showContent('transfer')">Excel上传至公海</div>
+        </div>
+
+        <!-- 我的客户【个人独立】 -->
+        <div id="myCustomer" class="content-box active">
+            <div class="batch-btn">
+                <button class="btn btn-default" onclick="toggleMultiSelect('my')">多选</button>
+                <button class="btn btn-default" onclick="selectAllCurrentPage('my')" style="display:none;" id="mySelectAllBtn">当页全选</button>
+                <button class="btn btn-danger" onclick="batchDelete('my')" style="display:none;" id="myDeleteBtn">批量删除选中</button>
+                <button class="btn btn-default" onclick="batchTransfer('myToPublic')" style="display:none;" id="myTransferBtn">批量归还至公海</button>
+            </div>
+            <div class="filter-box">
+                <select id="myStarFilter" onchange="filterMyCustomer()">
+                    <option value="-1">全部星级</option>
+                    <option value="0">0星</option>
+                    <option value="1">1星</option>
+                    <option value="2">2星</option>
+                    <option value="3">3星</option>
+                    <option value="4">4星</option>
+                    <option value="5">5星</option>
+                </select>
+                <input type="text" id="myKeywordFilter" placeholder="输入关键词搜索（姓名/手机号等）" oninput="filterMyCustomer()">
+            </div>
+            <div id="myCustomerList" class="customer-list"></div>
+            <div id="myPagination" class="pagination"></div>
+        </div>
+
+        <!-- 公海客户【全员共享】 -->
+        <div id="publicCustomer" class="content-box">
+            <div class="batch-btn">
+                <button class="btn btn-default" onclick="toggleMultiSelect('public')">多选</button>
+                <button class="btn btn-default" onclick="selectAllCurrentPage('public')" style="display:none;" id="publicSelectAllBtn">当页全选</button>
+                <button class="btn btn-danger" onclick="batchDelete('public')" style="display:none;" id="publicDeleteBtn">批量删除选中</button>
+                <button class="btn btn-success" onclick="batchTransfer('publicToMy')" style="display:none;" id="publicTransferBtn">批量添加至我的客户</button>
+            </div>
+            <div class="filter-box">
+                <select id="publicStarFilter" onchange="filterPublicCustomer()">
+                    <option value="-1">全部星级</option>
+                    <option value="0">0星</option>
+                    <option value="1">1星</option>
+                    <option value="2">2星</option>
+                    <option value="3">3星</option>
+                    <option value="4">4星</option>
+                    <option value="5">5星</option>
+                </select>
+                <input type="text" id="publicKeywordFilter" placeholder="输入关键词搜索（姓名/手机号等）" oninput="filterPublicCustomer()">
+            </div>
+            <div id="publicCustomerList" class="customer-list"></div>
+            <div id="publicPagination" class="pagination"></div>
+        </div>
+
+        <!-- 客户搜索 -->
+        <div id="searchPage" class="content-box">
+            <input type="text" id="searchInput" placeholder="输入姓名/手机号/属性等关键词搜索全部客户...">
+            <div id="searchResult"></div>
+        </div>
+
+        <!-- Excel上传至公海 -->
+        <div id="transfer" class="content-box">
+            <div id="uploadBox">
+                <h2>Excel客户数据上传【上传后全员可见】</h2>
+                <p>请上传包含【姓名、手机号、额度、客户星级、客户属性、客户条件备注、跟进情况备注】的Excel文件</p>
+                <input type="file" id="excelFile" accept=".xlsx,.xls" />
+                <button class="btn" onclick="uploadExcel()">上传并解析至公海</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 客户详情弹窗 -->
+    <div id="detailPage" class="page">
+        <div class="detail-card">
+            <div class="close-btn" onclick="closeDetail()">×</div>
+            <p>
+                <span class="label">客户姓名：</span>
+                <span class="value" id="d_name"></span>
+            </p>
+            <p>
+                <span class="label">手机号：</span>
+                <span class="value" id="d_phone"></span>
+            </p>
+            <p>
+                <span class="label">额度：</span>
+                <span class="value" id="d_quota"></span>
+            </p>
+            <p>
+                <span class="label">客户星级：</span>
+                <select id="starSelect" onchange="saveCustomerStar()">
+                    <option value="0">0星</option>
+                    <option value="1">1星</option>
+                    <option value="2">2星</option>
+                    <option value="3">3星</option>
+                    <option value="4">4星</option>
+                    <option value="5">5星</option>
+                </select>
+            </p>
+            <p>
+                <span class="label">客户属性：</span>
+                <span class="value" id="d_attr"></span>
+            </p>
+            <p>
+                <span class="label">客户条件备注：</span>
+                <div id="d_condition"></div>
+            </p>
+            <p>
+                <span class="label">跟进情况备注：</span>
+                <div id="d_remark"></div>
+            </p>
+            <div class="remark-box">
+                <textarea id="remarkInput" placeholder="请输入新增跟进备注..."></textarea>
+                <button class="btn btn-success" onclick="saveRemark()">保存新增备注</button>
+            </div>
+            <div class="btn-group">
+                <div id="transferBtn"></div>
+                <div class="page-btn-group">
+                    <button class="btn btn-default" onclick="prevCustomer()">上一个</button>
+                    <button class="btn btn-default" onclick="nextCustomer()">下一个</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ========== 核心全局变量 ==========
+        let myCustomer = [];    // 我的客户【个人独立，仅自己可见】
+        let publicCustomer = [];// 公海客户【全员共享，所有人可见】
+        let myFilteredData = [];
+        let publicFilteredData = [];
+        let currentList = '';
+        let currentIndex = -1;
+        let currentCustomer = {};
+        const PAGE_SIZE = 20;
+        let myCurrentPage = 1;
+        let publicCurrentPage = 1;
+        let myMultiSelectMode = false;
+        let publicMultiSelectMode = false;
+        let userPhone = ''; // 当前登录用户手机号（个人数据唯一标识）
+        let userName = '';
+        let regVerifyCode = '';
+
+        // 云端数据库配置（公海共享数据）
+        const DB_URL = "https://api.jsonbin.io/v3/b/678a26f1ad9454334e479f852";
+        const DB_KEY = "$2a$10$9X4kG5H4857h8G6j7D5s6K9L8M7N6B5V4C3X2Z1A0S9D8F7G6H5J4";
+
+        // ========== 页面初始化 ==========
+        window.onload = async function(){
+            await init();
+            // 随机背景图
+            const bgImgs = [
+                'https://images.pexels.com/photos/1714208/pexels-photo-1714208.jpeg',
+                'https://images.pexels.com/photos/160107/pexels-photo-160107.jpeg',
+                'https://images.pexels.com/photos/2074130/pexels-photo-2074130.jpeg',
+                'https://images.pexels.com/photos/374898/pexels-photo-374898.jpeg',
+                'https://images.pexels.com/photos/1181244/pexels-photo-1181244.jpeg'
+            ];
+            const randomBg = bgImgs[Math.floor(Math.random() * bgImgs.length)];
+            document.getElementById('loginPage').style.backgroundImage = `url(${randomBg})`;
+        }
+
+        // ========== 核心数据加载逻辑【重点】 ==========
+        async function init() {
+            // 初始化用户注册表
+            if(!localStorage.getItem('userList')) localStorage.setItem('userList', JSON.stringify([]));
+            // 1. 优先加载【全员共享的公海数据】- 云端获取
+            await loadPublicCloudData();
+            // 2. 初始化筛选数据
+            myFilteredData = [...myCustomer];
+            publicFilteredData = [...publicCustomer];
+            renderMyCustomer();
+            renderPublicCustomer();
+            document.getElementById('searchInput').addEventListener('input', doSearch);
+        }
+
+        // 加载【全员共享】的公海客户数据
+        async function loadPublicCloudData() {
+            try {
+                const res = await axios.get(DB_URL, {headers: { "X-Master-Key": DB_KEY }});
+                publicCustomer = res.data.record.publicCustomer || [];
+            } catch (e) {
+                publicCustomer = [];
+                await savePublicCloudData();
+            }
+        }
+
+        // 保存【全员共享】的公海客户数据
+        async function savePublicCloudData() {
+            await axios.put(DB_URL, {publicCustomer}, {
+                headers: { "X-Master-Key": DB_KEY, "Content-Type": "application/json" }
+            });
+        }
+
+        // 加载【个人独立】的我的客户数据 - 本地存储，仅当前用户可见
+        function loadMyLocalData() {
+            const userMyData = localStorage.getItem(`myCustomer_${userPhone}`);
+            myCustomer = userMyData ? JSON.parse(userMyData) : [];
+            myFilteredData = [...myCustomer];
+            renderMyCustomer();
+        }
+
+        // 保存【个人独立】的我的客户数据 - 本地存储
+        function saveMyLocalData() {
+            localStorage.setItem(`myCustomer_${userPhone}`, JSON.stringify(myCustomer));
+        }
+
+        // ========== 登录/注册 ==========
+        function switchTab(type) {
+            const tabs = document.querySelectorAll('.tab-switch span');
+            tabs.forEach(tab => tab.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById('loginForm').style.display = type === 'login' ? 'flex' : 'none';
+            document.getElementById('registerForm').style.display = type === 'register' ? 'flex' : 'none';
+        }
+
+        function getRegVerifyCode() {
+            const phone = document.getElementById('regPhone').value.trim();
+            if (!/^1[3-9]\d{9}$/.test(phone)) {alert('请输入有效的手机号！');return;}
+            const userList = JSON.parse(localStorage.getItem('userList'));
+            if(userList.some(user => user.phone === phone)) {alert('该手机号已注册，请直接登录！');return;}
+            regVerifyCode = Math.floor(100000 + Math.random() * 900000).toString();
+            alert(`验证码已发送至手机号 ${phone}，验证码为：${regVerifyCode}`);
+            document.getElementById('regCode').focus();
+        }
+
+        function register() {
+            const name = document.getElementById('regName').value.trim();
+            const phone = document.getElementById('regPhone').value.trim();
+            const pwd = document.getElementById('regPwd').value.trim();
+            const code = document.getElementById('regCode').value.trim();
+            if(!name) {alert('请输入姓名！');return;}
+            if (!/^1[3-9]\d{9}$/.test(phone)) {alert('请输入有效的手机号！');return;}
+            if (!/^\d{6}$/.test(pwd)) {alert('密码必须为6位数字！');return;}
+            if (code !== regVerifyCode) {alert('验证码错误！');return;}
+            const userList = JSON.parse(localStorage.getItem('userList'));
+            if(userList.some(user => user.phone === phone)) {alert('手机号已注册！');return;}
+            userList.push({name, phone, pwd});
+            localStorage.setItem('userList', JSON.stringify(userList));
+            alert('注册成功！请登录');
+            switchTab('login');
+            document.getElementById('loginPhone').value = phone;
+        }
+
+        function login() {
+            const phone = document.getElementById('loginPhone').value.trim();
+            const pwd = document.getElementById('loginPwd').value.trim();
+            if (!/^1[3-9]\d{9}$/.test(phone)) {alert('请输入有效的手机号！');return;}
+            if (!/^\d{6}$/.test(pwd)) {alert('密码必须为6位数字！');return;}
+            const userList = JSON.parse(localStorage.getItem('userList'));
+            const user = userList.find(item => item.phone === phone && item.pwd === pwd);
+            if(!user) {alert('手机号或密码错误！');return;}
+            
+            // 登录成功，赋值用户信息
+            userPhone = phone;
+            userName = user.name;
+            document.getElementById('userName').textContent = userName;
+            
+            // 加载当前用户【个人独立】的我的客户数据
+            loadMyLocalData();
+            
+            // 进入工作台
+            document.getElementById('loginPage').style.display = 'none';
+            document.getElementById('workbenchPage').style.display = 'flex';
+            showContent('myCustomer');
+        }
+
+        // ========== 页面切换 ==========
+        function showContent(id) {
+            document.querySelectorAll('.content-box').forEach(el => el.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            if(id === 'myCustomer') {
+                myCurrentPage = 1;
+                myMultiSelectMode = false;
+                toggleMultiSelectUI('my', false);
+                filterMyCustomer();
+            }
+            if(id === 'publicCustomer') {
+                publicCurrentPage = 1;
+                publicMultiSelectMode = false;
+                toggleMultiSelectUI('public', false);
+                filterPublicCustomer();
+            }
+        }
+
+        // ========== 多选切换 ==========
+        function toggleMultiSelect(type) {
+            if(type === 'my') {
+                myMultiSelectMode = !myMultiSelectMode;
+                toggleMultiSelectUI('my', myMultiSelectMode);
+            } else {
+                publicMultiSelectMode = !publicMultiSelectMode;
+                toggleMultiSelectUI('public', publicMultiSelectMode);
+            }
+            type === 'my' ? renderMyCustomer() : renderPublicCustomer();
+        }
+        function toggleMultiSelectUI(type, isActive) {
+            const selectAllBtn = document.getElementById(`${type}SelectAllBtn`);
+            const deleteBtn = document.getElementById(`${type}DeleteBtn`);
+const transferBtn = document.getElementById(`${type}TransferBtn`);
+            selectAllBtn.style.display = isActive ? 'inline-block' : 'none';
+            deleteBtn.style.display = isActive ? 'inline-block' : 'none';
+            transferBtn.style.display = isActive ? 'inline-block' : 'none';
+            const toggleBtn = document.querySelector(`#${type}Customer .batch-btn .btn-default[onclick*="toggleMultiSelect"]`);
+            toggleBtn.textContent = isActive ? '取消多选' : '多选';
+        }
+
+        // ========== 工具方法 ==========
+        function filterText(text) {
+            if(!text) return '无填写';
+            return text.toString().replace(/[^\u4e00-\u9fa5a-zA-Z0-9\.\,\，\。\-\_\s]/g, '');
+        }
+        function getPagedData(list, page) {
+            const start = (page - 1) * PAGE_SIZE;
+            const end = start + PAGE_SIZE;
+            return list.slice(start, end);
+        }
+        function getTotalPages(list) {
+            return Math.ceil(list.length / PAGE_SIZE) || 1;
+        }
+
+        // ========== Excel上传至公海【全员共享】 ==========
+        function uploadExcel() {
+            const file = document.getElementById('excelFile').files[0];
+            if (!file) {alert('请先选择Excel文件！');return;}
+            const reader = new FileReader();
+            reader.onload = async function(e) {
+                const data = new Uint8Array(e.target.result);
+                const workbook = XLSX.read(data, { type: 'array' });
+                const sheetName = workbook.SheetNames[0];
+                const worksheet = workbook.Sheets[sheetName];
+                const jsonData = XLSX.utils.sheet_to_json(worksheet);
+                const customerData = jsonData.map(item => ({
+                    name: filterText(item['姓名'] || item['名字'] || '无姓名'),
+                    phone: filterText(item['手机号'] || item['电话'] || '无号码'),
+                    quota: filterText(item['额度'] || '无填写'),
+                    star: item['客户星级'] ? Number(filterText(item['客户星级'])) : 0,
+                    attr: filterText(item['客户属性'] || '无填写'),
+                    condition: filterText(item['客户条件备注'] || '无备注'),
+                    remark: filterText(item['跟进情况备注'] || '无跟进记录'),
+                    isRed: true
+                })).filter(item => item.name !== '无姓名');
+                
+                // 去重后添加到公海
+                customerData.forEach(cus => {
+                    if(!publicCustomer.some(item => item.name === cus.name && item.phone === cus.phone)) {
+                        publicCustomer.push(cus);
+                    }
+                });
+                publicFilteredData = [...publicCustomer];
+                publicCurrentPage = 1;
+                renderPublicCustomer();
+                await savePublicCloudData();
+                alert(`上传成功！共解析${customerData.length}条数据至公海，所有登录用户均可查看！`);
+                document.getElementById('excelFile').value = '';
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        // ========== 筛选功能 ==========
+        function filterMyCustomer() {
+            const star = Number(document.getElementById('myStarFilter').value);
+            const keyword = document.getElementById('myKeywordFilter').value.toLowerCase().trim();
+            myFilteredData = myCustomer.filter(item => {
+                const starMatch = star === -1 || item.star === star;
+                const keywordMatch = keyword === '' || item.name.toLowerCase().includes(keyword) || item.phone.toLowerCase().includes(keyword) || item.attr.toLowerCase().includes(keyword);
+                return starMatch && keywordMatch;
+            });
+            myCurrentPage = 1;
+            renderMyCustomer();
+        }
+        function filterPublicCustomer() {
+            const star = Number(document.getElementById('publicStarFilter').value);
+            const keyword = document.getElementById('publicKeywordFilter').value.toLowerCase().trim();
+            publicFilteredData = publicCustomer.filter(item => {
+                const starMatch = star === -1 || item.star === star;
+                const keywordMatch = keyword === '' || item.name.toLowerCase().includes(keyword) || item.phone.toLowerCase().includes(keyword) || item.attr.toLowerCase().includes(keyword);
+                return starMatch && keywordMatch;
+            });
+            publicCurrentPage = 1;
+            renderPublicCustomer();
+        }
+
+        // ========== 搜索功能 ==========
+        function doSearch() {
+            const keyword = document.getElementById('searchInput').value.toLowerCase().trim();
+            const resultBox = document.getElementById('searchResult');
+            if(!keyword) {
+                resultBox.innerHTML = '<p style="text-align:center;color:#999;">请输入关键词搜索</p>';
+                return;
+            }
+            const allCustomer = [...myCustomer, ...publicCustomer];
+            const searchResult = allCustomer.filter(item => item.name.toLowerCase().includes(keyword) || item.phone.toLowerCase().includes(keyword) || item.attr.toLowerCase().includes(keyword));
+            if(searchResult.length === 0) {
+                resultBox.innerHTML = '<p style="text-align:center;color:#999;">无匹配客户</p>';
+                return;
+            }
+            resultBox.innerHTML = '';
+            searchResult.forEach(item => {
+                const source = myCustomer.includes(item) ? '【我的客户】' : '【公海客户】';
+                const div = document.createElement('div');
+                div.className = 'search-item';
+                div.innerHTML = `<h3>${source} ${item.name} <span style="color:#1677ff;">★${item.star}星</span></h3><p>手机号：${item.phone}</p><p>属性：${item.attr}</p>`;
+                div.onclick = () => {
+                    const myIndex = myCustomer.findIndex(c => c.name === item.name && c.phone === item.phone);
+                    if(myIndex>-1) openDetail('my', myIndex);
+                    else openDetail('public', publicCustomer.findIndex(c => c.name === item.name && c.phone === item.phone));
+                };
+                resultBox.appendChild(div);
+            });
+        }
+
+        // ========== 渲染列表 ==========
+        function renderMyCustomer() {
+            const list = document.getElementById('myCustomerList');
+            const pagination = document.getElementById('myPagination');
+            const pagedData = getPagedData(myFilteredData, myCurrentPage);
+            const totalPages = getTotalPages(myFilteredData);
+            list.innerHTML = pagedData.length>0 ? '' : '<p style="text-align:center;color:#999;">暂无个人客户数据，可从公海添加</p>';
+            pagedData.forEach((item, index) => {
+                const originalIndex = myCustomer.findIndex(c => c.name === item.name && c.phone === item.phone);
+                const div = document.createElement('div');
+                div.className = 'customer-item';
+                const checkboxClass = myMultiSelectMode ? 'customer-checkbox show' : 'customer-checkbox';
+                div.innerHTML = `<div style="display:flex;align-items:center;"><input type="checkbox" class="${checkboxClass}" data-index="${originalIndex}" id="myCheckbox_${originalIndex}"><span>${item.name}</span><span class="customer-star">★${item.star}星</span></div>`;
+                div.onclick = (e) => {
+                    if(myMultiSelectMode) {e.target.type !== 'checkbox' && (document.getElementById(`myCheckbox_${originalIndex}`).checked = !document.getElementById(`myCheckbox_${originalIndex}`).checked);}
+                    else openDetail('my', originalIndex);
+                };
+                div.querySelector('input').onclick = e => e.stopPropagation();
+                list.appendChild(div);
+            });
+            pagination.innerHTML = `<button onclick="myPageChange(1)" ${myCurrentPage===1?'disabled':''}>首页</button><button onclick="myPageChange(${myCurrentPage-1})" ${myCurrentPage===1?'disabled':''}>上一页</button><span>第 ${myCurrentPage} 页 / 共 ${totalPages} 页</span><span>${myFilteredData.length} 条</span><button onclick="myPageChange(${myCurrentPage+1})" ${myCurrentPage===totalPages?'disabled':''}>下一页</button><button onclick="myPageChange(${totalPages})" ${myCurrentPage===totalPages?'disabled':''}>尾页</button>`;
+        }
+        function renderPublicCustomer() {
+            const list = document.getElementById('publicCustomerList');
+            const pagination = document.getElementById('publicPagination');
+            const pagedData = getPagedData(publicFilteredData, publicCurrentPage);
+            const totalPages = getTotalPages(publicFilteredData);
+            list.innerHTML = pagedData.length>0 ? '' : '<p style="text-align:center;color:#999;">公海暂无客户数据，可上传Excel添加</p>';
+            pagedData.forEach((item, index) => {
+                const originalIndex = publicCustomer.findIndex(c => c.name === item.name && c.phone === item.phone);
+                const div = document.createElement('div');
+                div.className = `customer-item ${item.isRed ? 'red' : ''}`;
+                const checkboxClass = publicMultiSelectMode ? 'customer-checkbox show' : 'customer-checkbox';
+                div.innerHTML = `<div style="display:flex;align-items:center;"><input type="checkbox" class="${checkboxClass}" data-index="${originalIndex}" id="publicCheckbox_${originalIndex}"><span>${item.name}</span><span class="customer-star">★${item.star}星</span></div>`;
+                div.onclick = (e) => {
+                    if(publicMultiSelectMode) {e.target.type !== 'checkbox' && (document.getElementById(`publicCheckbox_${originalIndex}`).checked = !document.getElementById(`publicCheckbox_${originalIndex}`).checked);}
+                    else openDetail('public', originalIndex);
+                };
+                div.querySelector('input').onclick = e => e.stopPropagation();
+                list.appendChild(div);
+            });
+            pagination.innerHTML = `<button onclick="publicPageChange(1)" ${publicCurrentPage===1?'disabled':''}>首页</button><button onclick="publicPageChange(${publicCurrentPage-1})" ${publicCurrentPage===1?'disabled':''}>上一页</button><span>第 ${publicCurrentPage} 页 / 共 ${totalPages} 页</span><span>${publicFilteredData.length} 条</span><button onclick="publicPageChange(${publicCurrentPage+1})" ${publicCurrentPage===totalPages?'disabled':''}>下一页</button><button onclick="publicPageChange(${totalPages})" ${publicCurrentPage===totalPages?'disabled':''}>尾页</button>`;
+        }
+        function myPageChange(page) {
+            const totalPages = getTotalPages(myFilteredData);
+            if(page<1||page>totalPages) return;
+            myCurrentPage = page;
+            renderMyCustomer();
+        }
+        function publicPageChange(page) {
+            const totalPages = getTotalPages(publicFilteredData);
+            if(page<1||page>totalPages) return;
+            publicCurrentPage = page;
+            renderPublicCustomer();
+        }
+
+        // ========== 批量操作 ==========
+        function selectAllCurrentPage(type) {
+            const checkboxes = document.querySelectorAll(`#${type}CustomerList .customer-checkbox.show`);
+            if(!checkboxes.length) return;
+            const isAllChecked = Array.from(checkboxes).every(cb => cb.checked);
+            checkboxes.forEach(cb => cb.checked = !isAllChecked);
+        }
+        function getSelectedIndexes(type) {
+            return Array.from(document.querySelectorAll(`#${type}CustomerList .customer-checkbox.show:checked`)).map(cb => Number(cb.dataset.index));
+        }
+
+        // 批量删除 - 我的客户删个人数据，公海删除共享数据
+        async function batchDelete(type) {
+            const selectedIndexes = getSelectedIndexes(type);
+            if(!selectedIndexes.length) {alert('请选择要删除的客户！');return;}
+            if(!confirm(`确定删除选中的${selectedIndexes.length}条数据？删除后不可恢复！`)) return;
+            
+            if(type === 'my') {
+                selectedIndexes.sort((a,b)=>b-a).forEach(idx => myCustomer.splice(idx,1));
+                myFilteredData = [...myCustomer];
+                saveMyLocalData();
+                renderMyCustomer();
+                alert('个人客户删除成功！');
+            } else {
+                selectedIndexes.sort((a,b)=>b-a).forEach(idx => publicCustomer.splice(idx,1));
+                publicFilteredData = [...publicCustomer];
+                await savePublicCloudData();
+                renderPublicCustomer();
+                alert('公海客户删除成功，所有用户均可见更新！');
+            }
+        }
+
+        // 批量转移 - 公海→个人（个人独立）、个人→公海（共享）
+        async function batchTransfer(type) {
+            const selectedIndexes = getSelectedIndexes(type.split('To')[0]);
+            if(!selectedIndexes.length) {alert('请选择要转移的客户！');return;}
+            
+            if(type === 'publicToMy') {
+                // 公海→我的客户：仅当前用户可见，添加到个人数据
+                selectedIndexes.sort((a,b)=>b-a).forEach(idx => {
+                    const item = publicCustomer[idx];
+                    if(!myCustomer.some(c => c.name === item.name && c.phone === item.phone)) {
+                        myCustomer.push({...item, isRed: true});
+                    }
+                });
+                myFilteredData = [...myCustomer];
+                saveMyLocalData();
+                renderMyCustomer();
+                alert(`成功添加${selectedIndexes.length}条客户至个人列表，仅自己可见！`);
+            } else {
+                // 我的客户→公海：全员可见，归还到共享数据
+                selectedIndexes.sort((a,b)=>b-a).forEach(idx => {
+                    const item = myCustomer[idx];
+                    if(!publicCustomer.some(c => c.name === item.name && c.phone === item.phone)) {
+                        publicCustomer.push({...item, isRed: true});
+                    }
+                    myCustomer.splice(idx,1);
+                });
+                myFilteredData = [...myCustomer];
+                publicFilteredData = [...publicCustomer];
+                saveMyLocalData();
+                await savePublicCloudData();
+                renderMyCustomer();
+                renderPublicCustomer();
+                alert(`成功归还${selectedIndexes.length}条客户至公海，所有用户均可查看！`);
+            }
+        }
+
+        // ========== 客户详情 ==========
+        function openDetail(listType, index) {
+            currentList = listType;
+            currentIndex = index;
+            currentCustomer = listType === 'my' ? myCustomer[index] : publicCustomer[index];
+            document.getElementById('d_name').innerText = currentCustomer.name;
+            document.getElementById('d_phone').innerText = currentCustomer.phone;
+            document.getElementById('d_quota').innerText = currentCustomer.quota;
+            document.getElementById('starSelect').value = currentCustomer.star;
+            document.getElementById('d_attr').innerText = currentCustomer.attr;
+            document.getElementById('d_condition').innerText = currentCustomer.condition;
+            document.getElementById('d_remark').innerText = currentCustomer.remark;
+            document.getElementById('remarkInput').value = '';
+
+            const transferBtn = document.getElementById('transferBtn');
+            if(listType === 'my') {
+                transferBtn.innerHTML = '<button class="btn btn-default" onclick="transferCustomer(\'myToPublic\')">归还至公海</button>';
+            } else {
+                transferBtn.innerHTML = '<button class="btn btn-success" onclick="transferCustomer(\'publicToMy\')">添加至我的客户</button>';
+            }
+            document.getElementById('detailPage').style.display = 'flex';
+        }
+        function closeDetail() {document.getElementById('detailPage').style.display = 'none';}
+
+        // 单个客户转移
+        async function transferCustomer(type) {
+            if(!confirm(`确定${type==='myToPublic'?'归还':'添加'}【${currentCustomer.name}】吗？`)) return;
+            if(type === 'publicToMy') {
+                if(!myCustomer.some(c => c.name === currentCustomer.name && c.phone === currentCustomer.phone)) {
+                    myCustomer.push({...currentCustomer, isRed: true});
+                    myFilteredData = [...myCustomer];
+                    saveMyLocalData();
+                    renderMyCustomer();
+                    alert('添加至个人客户成功！');
+                } else {alert('该客户已在你的个人列表中！');}
+            } else {
+                if(!publicCustomer.some(c => c.name === currentCustomer.name && c.phone === currentCustomer.phone)) {
+                    publicCustomer.push({...currentCustomer, isRed: true});
+                    await savePublicCloudData();
+                    renderPublicCustomer();
+                }
+                myCustomer.splice(currentIndex,1);
+                myFilteredData = [...myCustomer];
+                saveMyLocalData();
+                renderMyCustomer();
+                alert('归还至公海成功！');
+            }
+            closeDetail();
+        }
+
+        // 保存星级/备注
+        async function saveCustomerStar() {
+            const newStar = Number(document.getElementById('starSelect').value);
+            currentCustomer.star = newStar;
+            if(currentList === 'my') {
+                myCustomer[currentIndex].star = newStar;
+                saveMyLocalData();
+                renderMyCustomer();
+            } else {
+                publicCustomer[currentIndex].star = newStar;
+                await savePublicCloudData();
+                renderPublicCustomer();
+            }
+            alert('星级更新成功！');
+        }
+        async function saveRemark() {
+            const newRemark = document.getElementById('remarkInput').value.trim();
+            if(!newRemark) {alert('请输入备注内容！');return;}
+            const timeStr = new Date().toLocaleString('zh-CN',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).replace(/\//g,'-');
+            const fullRemark = currentCustomer.remark + (currentCustomer.remark!=='无跟进记录'?'\n':'') + `【${timeStr}】${newRemark}`;
+            currentCustomer.remark = filterText(fullRemark);
+            
+            if(currentList === 'my') {
+                myCustomer[currentIndex].remark = currentCustomer.remark;
+                saveMyLocalData();
+            } else {
+                publicCustomer[currentIndex].remark = currentCustomer.remark;
+                await savePublicCloudData();
+            }
+            document.getElementById('d_remark').innerText = currentCustomer.remark;
+            document.getElementById('remarkInput').value = '';
+            alert('备注保存成功！');
+        }
+
+        function prevCustomer() {
+            const newIndex = currentIndex -1;
+            if(newIndex <0) {alert('已是第一条数据！');return;}
+            openDetail(currentList, newIndex);
+        }
+        function nextCustomer() {
+            const maxIndex = currentList==='my' ? myCustomer.length-1 : publicCustomer.length-1;
+            const newIndex = currentIndex +1;
+            if(newIndex > maxIndex) {alert('已是最后一条数据！');return;}
+            openDetail(currentList, newIndex);
+        }
+    </script>
+</body>
+</html>
